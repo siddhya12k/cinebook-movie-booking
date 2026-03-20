@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — CineBook{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <h2 class="cb-section-title">My Bookings</h2>
+  <div class="cb-section-divider"></div>
+
+  {% if bookings %}
+  <div class="row g-4">
+    {% for b in bookings %}
+    <div class="col-12">
+      <div class="cb-card p-4">
+        <div class="row align-items-center g-3">
+          <div class="col-auto d-none d-md-block">
+            {% if b.poster_url %}
+              <img src="{{ b.poster_url }}" style="width:70px; height:100px; object-fit:cover; border-radius:8px"
+                   onerror="this.style.display='none'"/>
+            {% endif %}
+          </div>
+          <div class="col">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <h5 class="mb-0 fw-700">{{ b.title }}</h5>
+              <span class="cb-badge-genre">{{ b.genre }}</span>
+              <span class="status-badge {{ 'badge-confirmed' if b.status == 'confirmed' else 'badge-cancelled' }}">
+                {{ b.status }}
+              </span>
+            </div>
+            <p class="text-muted small mb-2">
+              <i class="bi bi-calendar3 me-1"></i>{{ b.show_date }}
+              &nbsp;·&nbsp;<i class="bi bi-clock me-1"></i>{{ b.show_time }}
+              &nbsp;·&nbsp;<i class="bi bi-display me-1"></i>{{ b.screen_name }}
+            </p>
+            <div class="mb-1">
+              {% for seat in b.seats.split(',') %}
+                <span class="ticket-seat-chip">{{ seat }}</span>
+              {% endfor %}
+            </div>
+            <p class="text-muted small mb-0">
+              Booked: {{ b.booked_at.strftime('%d %b %Y, %I:%M %p') if b.booked_at else '—' }}
+            </p>
+          </div>
+          <div class="col-auto text-end">
+            <div class="fw-700 fs-5 text-gold mb-2">₹{{ "%.0f"|format(b.total_amount) }}</div>
+            {% if b.status == 'confirmed' %}
+            <form method="POST" action="{{ url_for('cancel_booking', booking_id=b.booking_id) }}"
+                  onsubmit="return confirm('Cancel this booking?')">
+              <button type="submit" class="btn btn-sm cb-btn-outline" style="color:#f87171 !important; border-color:#f87171">
+                <i class="bi bi-x-circle me-1"></i>Cancel
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-5">
+    <div style="font-size:4rem; margin-bottom:16px">🎟️</div>
+    <h5 class="text-muted">No bookings yet</h5>
+    <p class="text-muted small">Your movie bookings will appear here.</p>
+    <a href="{{ url_for('movies') }}" class="btn cb-btn mt-3">Browse Movies</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

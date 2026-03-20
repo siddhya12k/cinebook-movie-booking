@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex" style="min-height:calc(100vh - 65px)">
+  <!-- Sidebar -->
+  <nav class="admin-sidebar" style="width:220px; flex-shrink:0">
+    <div class="px-4 mb-4">
+      <p class="text-muted" style="font-size:11px; text-transform:uppercase; letter-spacing:1px; font-weight:600">Admin Panel</p>
+    </div>
+    <ul class="nav flex-column">
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}"
+           href="{{ url_for('admin_dashboard') }}">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if 'movie' in request.endpoint %}active{% endif %}"
+           href="{{ url_for('admin_movies') }}">
+          <i class="bi bi-film"></i> Movies
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if 'show' in request.endpoint %}active{% endif %}"
+           href="{{ url_for('admin_shows') }}">
+          <i class="bi bi-calendar-event"></i> Shows
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'admin_reports' %}active{% endif %}"
+           href="{{ url_for('admin_reports') }}">
+          <i class="bi bi-bar-chart-line"></i> Reports
+        </a>
+      </li>
+      <li class="nav-item mt-3">
+        <a class="nav-link" href="{{ url_for('index') }}">
+          <i class="bi bi-house"></i> View Site
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" href="{{ url_for('logout') }}" style="color:#f87171 !important">
+          <i class="bi bi-box-arrow-right"></i> Logout
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Main content -->
+  <div class="flex-grow-1 p-4" style="background:#0a0a0a">
+    {% block admin_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

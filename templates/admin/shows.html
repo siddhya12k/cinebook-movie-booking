@@ -1,0 +1,40 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Manage Shows — CineBook{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="cb-section-title mb-0">Shows</h2>
+    <p class="text-muted small mb-0">Schedule and manage show timings</p>
+  </div>
+  <a href="{{ url_for('admin_add_show') }}" class="btn cb-btn px-4">
+    <i class="bi bi-plus-lg me-2"></i>Schedule Show
+  </a>
+</div>
+
+<div class="cb-card">
+  <div class="table-responsive">
+    <table class="table cb-table mb-0">
+      <thead>
+        <tr>
+          <th>#</th><th>Movie</th><th>Screen</th><th>Date</th><th>Time</th><th>Price</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in shows %}
+        <tr>
+          <td class="text-muted small">{{ s.show_id }}</td>
+          <td class="fw-600">{{ s.movie_title }}</td>
+          <td class="text-muted">{{ s.screen_name }}</td>
+          <td>{{ s.show_date }}</td>
+          <td>{{ s.show_time }}</td>
+          <td class="text-gold fw-600">₹{{ "%.0f"|format(s.ticket_price) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-muted text-center py-4">No shows scheduled</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

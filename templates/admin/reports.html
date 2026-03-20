@@ -1,0 +1,103 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Reports — CineBook{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+  <h2 class="cb-section-title mb-0">Booking Reports</h2>
+  <p class="text-muted small">Filtered revenue and booking analysis</p>
+</div>
+
+<!-- Filter Form -->
+<div class="cb-card p-4 mb-4">
+  <form method="GET" class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label class="cb-label">Genre</label>
+      <select name="genre" class="form-select cb-form-control">
+        <option value="">All Genres</option>
+        {% for g in genres %}
+        <option value="{{ g }}" {% if g == genre_filter %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="cb-label">From Date</label>
+      <input type="date" name="date_from" class="form-control cb-form-control" value="{{ date_from }}"/>
+    </div>
+    <div class="col-md-3">
+      <label class="cb-label">To Date</label>
+      <input type="date" name="date_to" class="form-control cb-form-control" value="{{ date_to }}"/>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn cb-btn px-3 flex-grow-1">
+        <i class="bi bi-funnel me-1"></i>Filter
+      </button>
+      <a href="{{ url_for('admin_reports') }}" class="btn cb-btn-outline px-3">
+        <i class="bi bi-x-lg"></i>
+      </a>
+    </div>
+  </form>
+</div>
+
+<!-- Summary -->
+{% if report %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--cb-gold)">
+        ₹{{ "%.0f"|format(report | sum(attribute='revenue') if report else 0) }}
+      </div>
+      <div class="stat-label">Total Revenue (filtered)</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-value text-red">
+        {{ report | sum(attribute='total_bookings') }}
+      </div>
+      <div class="stat-label">Total Bookings (filtered)</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-value" style="color:#4ade80">{{ report | length }}</div>
+      <div class="stat-label">Shows with Bookings</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Table -->
+<div class="cb-card">
+  <div class="table-responsive">
+    <table class="table cb-table mb-0">
+      <thead>
+        <tr>
+          <th>Movie</th><th>Genre</th><th>Screen</th><th>Show Date</th>
+          <th>Bookings</th><th>Revenue</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report %}
+        <tr>
+          <td class="fw-600">{{ row.title }}</td>
+          <td><span class="cb-badge-genre">{{ row.genre }}</span></td>
+          <td class="text-muted">{{ row.screen_name }}</td>
+          <td>{{ row.show_date }}</td>
+          <td>
+            <span class="fw-600">{{ row.total_bookings }}</span>
+            <span class="text-muted small"> bookings</span>
+          </td>
+          <td class="text-gold fw-700">₹{{ "%.0f"|format(row.revenue) }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="text-muted text-center py-5">
+            No data found for the selected filters.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

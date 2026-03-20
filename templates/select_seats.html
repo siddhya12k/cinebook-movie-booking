@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Select Seats — {{ show.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .seat-grid { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .seat-row  { display: flex; gap: 8px; align-items: center; }
+  .row-label { width: 24px; text-align: right; font-size: 12px; color: var(--cb-muted); font-weight: 600; }
+  .aisle     { width: 20px; }
+  #selected-summary { position: sticky; bottom: 20px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row g-5">
+    <!-- Seat Map -->
+    <div class="col-lg-8">
+      <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb small">
+          <li class="breadcrumb-item"><a href="{{ url_for('movies') }}" class="text-red">Movies</a></li>
+          <li class="breadcrumb-item"><a href="{{ url_for('movie_detail', movie_id=show.movie_id) }}" class="text-red">{{ show.title }}</a></li>
+          <li class="breadcrumb-item active text-muted">Select Seats</li>
+        </ol>
+      </nav>
+
+      <h2 class="cb-section-title mb-1">{{ show.title }}</h2>
+      <p class="text-muted small mb-4">
+        <i class="bi bi-calendar3 me-1"></i>{{ show.show_date }}
+        &nbsp;·&nbsp;<i class="bi bi-clock me-1"></i>{{ show.show_time }}
+        &nbsp;·&nbsp;<i class="bi bi-display me-1"></i>{{ show.screen_name }}
+        &nbsp;·&nbsp;<span class="text-gold fw-600">₹{{ "%.0f"|format(show.ticket_price) }}/seat</span>
+      </p>
+
+      <!-- Screen -->
+      <div class="screen-label">SCREEN — ALL EYES THIS WAY</div>
+
+      <!-- Grid -->
+      <div id="seat-container" class="seat-grid mb-4">
+        {% set rows_labels = ['A','B','C','D','E','F','G','H','I','J'] %}
+        {% for r in range(show.rows) %}
+        <div class="seat-row">
+          <div class="row-label">{{ rows_labels[r] }}</div>
+          {% for c in range(show.cols) %}
+            {% set seat_label = rows_labels[r] ~ (c+1) %}
+            {% if c == show.cols // 2 %}
+              <div class="aisle"></div>
+            {% endif %}
+            {% if seat_label in booked_seats %}
+              <button class="seat seat-booked" disabled title="{{ seat_label }} — Booked">{{ seat_label }}</button>
+            {% else %}
+              <button class="seat seat-available" data-seat="{{ seat_label }}"
+                      onclick="toggleSeat(this, '{{ seat_label }}')">{{ seat_label }}</button>
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Legend -->
+      <div class="seat-legend d-flex gap-4 mt-3 flex-wrap">
+        <span><button class="seat seat-available me-1" style="width:20px;height:20px;font-size:0" disabled></button> Available</span>
+        <span><button class="seat seat-selected me-1"  style="width:20px;height:20px;font-size:0" disabled></button> Selected</span>
+        <span><button class="seat seat-booked me-1"    style="width:20px;height:20px;font-size:0" disabled></button> Booked</span>
+      </div>
+    </div>
+
+    <!-- Booking Summary -->
+    <div class="col-lg-4">
+      <div id="selected-summary">
+        <div class="cb-card p-4">
+          <div class="mb-2">
+            {% if show.poster_url %}
+              <img src="{{ show.poster_url }}" class="rounded-2 w-100 mb-3" style="aspect-ratio:16/9; object-fit:cover"
+                   onerror="this.style.display='none'"/>
+            {% endif %}
+          </div>
+          <h5 class="fw-700 mb-1">{{ show.title }}</h5>
+          <p class="text-muted small mb-3">{{ show.genre }} · {{ show.duration_min }} min</p>
+
+          <hr style="border-color:var(--cb-border)"/>
+
+          <div class="d-flex justify-content-between small mb-2">
+            <span class="text-muted">Show Date</span>
+            <span>{{ show.show_date }}</span>
+          </div>
+          <div class="d-flex justify-content-between small mb-2">
+            <span class="text-muted">Show Time</span>
+            <span>{{ show.show_time }}</span>
+          </div>
+          <div class="d-flex justify-content-between small mb-3">
+            <span class="text-muted">Screen</span>
+            <span>{{ show.screen_name }}</span>
+          </div>
+
+          <hr style="border-color:var(--cb-border)"/>
+
+          <div class="mb-2">
+            <span class="text-muted small">Selected Seats</span>
+            <div id="seat-chips" class="mt-1 min-height:32px">
+              <span class="text-muted small fst-italic">None selected</span>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mt-3">
+            <span class="text-muted small">Total</span>
+            <span id="total-price" class="fw-700 fs-5" style="color:var(--cb-gold)">₹0</span>
+          </div>
+
+          <form method="POST" action="{{ url_for('confirm_booking') }}" id="booking-form" class="mt-3">
+            <input type="hidden" name="show_id" value="{{ show.show_id }}"/>
+            <input type="hidden" name="seats" id="seats-input" value=""/>
+            <button type="submit" id="confirm-btn" class="btn cb-btn w-100 py-2" disabled>
+              <i class="bi bi-ticket-perforated me-2"></i>Confirm Booking
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const PRICE = {{ show.ticket_price }};
+let selectedSeats = [];
+
+function toggleSeat(btn, label) {
+  const idx = selectedSeats.indexOf(label);
+  if (idx === -1) {
+    selectedSeats.push(label);
+    btn.classList.replace('seat-available', 'seat-selected');
+  } else {
+    selectedSeats.splice(idx, 1);
+    btn.classList.replace('seat-selected', 'seat-available');
+  }
+  updateSummary();
+}
+
+function updateSummary() {
+  const chips  = document.getElementById('seat-chips');
+  const total  = document.getElementById('total-price');
+  const input  = document.getElementById('seats-input');
+  const btn    = document.getElementById('confirm-btn');
+
+  if (selectedSeats.length === 0) {
+    chips.innerHTML = '<span class="text-muted small fst-italic">None selected</span>';
+  } else {
+    chips.innerHTML = selectedSeats.map(s =>
+      `<span class="ticket-seat-chip">${s}</span>`
+    ).join('');
+  }
+
+  total.textContent = '₹' + (selectedSeats.length * PRICE).toLocaleString('en-IN');
+  input.value = selectedSeats.join(',');
+  btn.disabled = selectedSeats.length === 0;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} — CineBook{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row g-5">
+    <!-- Poster -->
+    <div class="col-md-3">
+      {% if movie.poster_url %}
+        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}"
+             class="w-100 rounded-3 shadow"
+             style="aspect-ratio:2/3; object-fit:cover"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"/>
+        <div class="movie-poster-placeholder rounded-3" style="display:none">🎬</div>
+      {% else %}
+        <div class="movie-poster-placeholder rounded-3">🎬</div>
+      {% endif %}
+    </div>
+
+    <!-- Details -->
+    <div class="col-md-9">
+      <div class="mb-3">
+        <span class="cb-badge-genre me-2">{{ movie.genre }}</span>
+        <span class="text-muted small">{{ movie.language }}</span>
+      </div>
+      <h1 style="font-family:'Bebas Neue'; font-size:3rem; letter-spacing:1px; line-height:1">{{ movie.title }}</h1>
+
+      <div class="d-flex gap-4 my-3 text-muted small">
+        <span><i class="bi bi-star-fill text-gold me-1"></i><strong class="text-white">{{ movie.rating }}</strong>/10</span>
+        <span><i class="bi bi-clock me-1"></i>{{ movie.duration_min }} min</span>
+        <span><i class="bi bi-calendar3 me-1"></i>{{ movie.release_date }}</span>
+      </div>
+
+      <p class="text-muted" style="max-width:600px; line-height:1.8">{{ movie.description }}</p>
+
+      <!-- Shows -->
+      <div class="mt-4">
+        <h5 class="fw-600 mb-3">Available Shows</h5>
+        {% if shows %}
+          {% set current_date = namespace(value='') %}
+          {% for show in shows %}
+            {% if show.show_date|string != current_date.value %}
+              {% set current_date.value = show.show_date|string %}
+              {% if not loop.first %}<div class="mb-3"></div>{% endif %}
+              <p class="text-muted small mb-2" style="text-transform:uppercase; letter-spacing:1px; font-size:11px; font-weight:600">
+                {{ show.show_date }} · {{ show.screen_name }}
+              </p>
+            {% endif %}
+            <a href="{{ url_for('select_seats', show_id=show.show_id) }}" class="show-chip me-2 mb-2">
+              {{ show.show_time.strftime('%I:%M %p') if show.show_time else show.show_time }}
+              <span class="text-muted small ms-2">₹{{ "%.0f"|format(show.ticket_price) }}</span>
+            </a>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted">No shows scheduled yet. Check back soon!</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
