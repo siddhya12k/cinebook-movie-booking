@@ -5,6 +5,9 @@ from functools import wraps
 from datetime import datetime
 import hashlib
 import os
+import pandas as pd
+from flask import send_file
+import io
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
@@ -166,13 +169,34 @@ def movie_detail(movie_id):
         movie = cur.fetchone()
         if movie:
             cur.execute("""
-                SELECT s.*, sc.name AS screen_name, sc.total_seats
+                SELECT 
+                    s.show_id,
+                    s.movie_id,
+                    s.screen_id,
+                    s.show_date,
+                    s.show_time,
+                    s.ticket_price,
+                    m.title,
+                    m.poster_url,
+                    m.duration_min,
+                    m.genre,
+                    sc.name AS screen_name,
+                    sc.total_seats,
+                    sc.seat_rows,
+                    sc.`cols`
                 FROM shows s
+                JOIN movies m ON s.movie_id = m.movie_id
                 JOIN screens sc ON s.screen_id = sc.screen_id
-                WHERE s.movie_id = %s AND s.show_date >= CURDATE()
-                ORDER BY s.show_date, s.show_time
+                WHERE s.show_id = %s
             """, (movie_id,))
             shows = cur.fetchall()
+
+            from datetime import datetime
+
+            for show in shows:
+                if show['show_time']:
+                    show['show_time'] = (datetime.min + show['show_time']).strftime('%I:%M %p')
+            
         db.close()
     if not movie:
         flash('Movie not found.', 'danger')
@@ -190,7 +214,7 @@ def select_seats(show_id):
         cur = db.cursor(dictionary=True)
         cur.execute("""
             SELECT s.*, m.title, m.poster_url, m.duration_min, m.genre,
-                   sc.name AS screen_name, sc.total_seats, sc.seat_rows AS rows, sc.cols
+                   sc.name AS screen_name, sc.total_seats, sc.seat_rows AS seat_rows, sc.`cols`
             FROM shows s
             JOIN movies m  ON s.movie_id  = m.movie_id
             JOIN screens sc ON s.screen_id = sc.screen_id
@@ -538,6 +562,70 @@ def admin_reports():
 
     return render_template('admin/reports.html', report=report, genres=genres,
                            genre_filter=genre_filter, date_from=date_from, date_to=date_to)
+
+@app.route('/admin/reports/export')
+@admin_required
+def admin_reports_export():
+    db = get_db()
+    report = []
+    genre_filter = request.args.get('genre', '')
+    date_from    = request.args.get('date_from', '')
+    date_to      = request.args.get('date_to', '')
+
+    if db:
+        cur = db.cursor(dictionary=True)
+
+        query = """
+            SELECT m.title, m.genre, s.show_date, sc.name AS screen_name,
+                   COUNT(b.booking_id) AS total_bookings,
+                   SUM(b.total_amount) AS revenue
+            FROM bookings b
+            JOIN shows s ON b.show_id = s.show_id
+            JOIN movies m ON s.movie_id = m.movie_id
+            JOIN screens sc ON s.screen_id = sc.screen_id
+            WHERE b.status = 'confirmed'
+        """
+        params = []
+
+        if genre_filter:
+            query += " AND m.genre = %s"
+            params.append(genre_filter)
+
+        if date_from:
+            query += " AND s.show_date >= %s"
+            params.append(date_from)
+
+        if date_to:
+            query += " AND s.show_date <= %s"
+            params.append(date_to)
+
+        query += " GROUP BY m.movie_id, s.show_id ORDER BY s.show_date DESC"
+
+        cur.execute(query, params)
+        report = cur.fetchall()
+        db.close()
+
+    # Convert to DataFrame
+    df = pd.DataFrame(report)
+
+    # Handle empty data safely
+    if df.empty:
+        df = pd.DataFrame(columns=[
+            "title", "genre", "show_date", "screen_name",
+            "total_bookings", "revenue"
+        ])
+
+    # Create Excel file in memory
+    output = io.BytesIO()
+    df.to_excel(output, index=False, engine='openpyxl')
+    output.seek(0)
+
+    return send_file(
+        output,
+        download_name="booking_report.xlsx",
+        as_attachment=True,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
 
 if __name__ == '__main__':
     app.run(debug=True)

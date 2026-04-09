@@ -15,17 +15,17 @@
       <select name="genre" class="form-select cb-form-control">
         <option value="">All Genres</option>
         {% for g in genres %}
-        <option value="{{ g }}" {% if g == genre_filter %}selected{% endif %}>{{ g }}</option>
+        <option value="{{ g }}" {% if g==genre_filter %}selected{% endif %}>{{ g }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="col-md-3">
       <label class="cb-label">From Date</label>
-      <input type="date" name="date_from" class="form-control cb-form-control" value="{{ date_from }}"/>
+      <input type="date" name="date_from" class="form-control cb-form-control" value="{{ date_from }}" />
     </div>
     <div class="col-md-3">
       <label class="cb-label">To Date</label>
-      <input type="date" name="date_to" class="form-control cb-form-control" value="{{ date_to }}"/>
+      <input type="date" name="date_to" class="form-control cb-form-control" value="{{ date_to }}" />
     </div>
     <div class="col-md-3 d-flex gap-2">
       <button type="submit" class="btn cb-btn px-3 flex-grow-1">
@@ -33,6 +33,10 @@
       </button>
       <a href="{{ url_for('admin_reports') }}" class="btn cb-btn-outline px-3">
         <i class="bi bi-x-lg"></i>
+      </a>
+      <a href="{{ url_for('admin_reports_export', genre=genre_filter, date_from=date_from, date_to=date_to) }}"
+        class="btn btn-success">
+        <i class="bi bi-file-earmark-excel"></i> Export to Excel
       </a>
     </div>
   </form>
@@ -72,8 +76,12 @@
     <table class="table cb-table mb-0">
       <thead>
         <tr>
-          <th>Movie</th><th>Genre</th><th>Screen</th><th>Show Date</th>
-          <th>Bookings</th><th>Revenue</th>
+          <th>Movie</th>
+          <th>Genre</th>
+          <th>Screen</th>
+          <th>Show Date</th>
+          <th>Bookings</th>
+          <th>Revenue</th>
         </tr>
       </thead>
       <tbody>
